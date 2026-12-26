@@ -1,0 +1,19 @@
+plugins { id 'java' }
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+sourceSets {
+    main.java.srcDirs = ['src']
+    test.java.srcDirs = ['test']
+}
+dependencies {
+    compileOnly files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+    testImplementation files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+}
+jar { archiveFileName = 'heroes-task.jar' }
+tasks.register('checkBattle', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'BattleTest'
+    enableAssertions = true
+}
+check.dependsOn checkBattle

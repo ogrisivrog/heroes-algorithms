@@ -1,0 +1,29 @@
+name: Heroes Battle
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Load course libraries
+        run: python3 dependencies.py --game
+      - name: Check published JAR
+        run: |
+          cd build/game
+          java -cp 'Heroes Battle-1.0.0.jar' ../../integration/Integration.java
+      - name: Compile and run tests
+        run: sh build.sh
+      - name: Check rebuilt JAR
+        run: |
+          python3 dependencies.py --game
+          cd build/game
+          java -cp 'Heroes Battle-1.0.0.jar' ../../integration/Integration.java
