@@ -18,7 +18,19 @@ class Integration {
     types.add(new Unit("Archer","Archer",10,2,20,"Range combat",Map.of(),Map.of(),0,0));
     types.add(new Unit("Swordsman","Swordsman",20,3,40,"Close combat",Map.of(),Map.of(),0,0));
     types.add(new Unit("Pikeman","Pikeman",15,4,30,"Close combat",Map.of(),Map.of(),0,0));
-    Army x=g.generate(types,1500), y=g.generate(types,1500);
+    Army x=new Army(), y=g.generate(types,1500);
+    // У игрока на одного всадника меньше и на одного мечника больше.
+    for (Unit t : types) {
+        int count = t.getUnitType().equals("Knight") ? 10 : 11;
+        for (int i=1; i<=count; i++) {
+            int pos = x.getUnits().size();
+            x.getUnits().add(new Unit("Player " + t.getUnitType() + " " + i,
+                    t.getUnitType(),t.getHealth(),t.getBaseAttack(),t.getCost(),
+                    t.getAttackType(),Map.of(),Map.of(),pos / 21,pos % 21));
+            x.setPoints(x.getPoints() + t.getCost());
+        }
+    }
+    if (x.getPoints()!=1490 || x.getUnits().size()!=43) throw new AssertionError();
     if (y.getPoints()!=1500 || y.getUnits().size()!=43) throw new AssertionError();
     for(Unit u:x.getUnits()){
         u.setxCoordinate(26-u.getxCoordinate());

@@ -28,15 +28,45 @@ class CrossCheck {
         return -1;
     }
 
-    static void run() {
-        int best = 0;
+    static void checkBudgets() {
+        var types = List.of(BattleTest.type("Archer",10,2,20),
+                BattleTest.type("Swordsman",20,3,40), BattleTest.type("Pikeman",15,4,30),
+                BattleTest.type("Knight",30,5,50));
+        int[] bestAttack = new int[1541], bestHealth = new int[1541];
         for (int a=0; a<=11; a++)
             for (int k=0; k<=11; k++)
                 for (int p=0; p<=11; p++)
-                    for (int s=0; s<=11; s++)
-                        if (20*a+50*k+30*p+40*s <= 1500)
-                            best = Math.max(best,2*a+5*k+4*p+3*s);
-        assert best == 151;
+                    for (int s=0; s<=11; s++) {
+                        int cost = 20*a+50*k+30*p+40*s;
+                        int attack = 2*a+5*k+4*p+3*s;
+                        int health = 10*a+30*k+15*p+20*s;
+                        if (attack > bestAttack[cost] ||
+                                (attack == bestAttack[cost] && health > bestHealth[cost])) {
+                            bestAttack[cost] = attack;
+                            bestHealth[cost] = health;
+                        }
+                    }
+        var generator = new GeneratePresetImpl();
+        for (int b = 0; b <= 1540; b++) {
+            if (b > 0 && (bestAttack[b-1] > bestAttack[b] ||
+                    (bestAttack[b-1] == bestAttack[b] && bestHealth[b-1] > bestHealth[b]))) {
+                bestAttack[b] = bestAttack[b-1];
+                bestHealth[b] = bestHealth[b-1];
+            }
+            var army = generator.generate(types,b);
+            var units = army.getUnits();
+            assert army.getPoints() <= b && army.getPoints() == units.stream().mapToInt(Unit::getCost).sum();
+            assert units.stream().mapToInt(Unit::getBaseAttack).sum() == bestAttack[b] : b;
+            assert units.stream().mapToInt(Unit::getHealth).sum() == bestHealth[b] : b;
+            for (Unit type : types)
+                assert units.stream().filter(u -> u.getUnitType().equals(type.getUnitType())).count() <= 11;
+        }
+        assert bestAttack[1490] == 149 && bestAttack[1500] == 151;
+        System.out.println("OK: 20736 compositions, 1541 budgets, attack and health");
+    }
+
+    static void run() {
+        checkBudgets();
         var finder = new UnitTargetPathFinderImpl();
         Random random = new Random(42);
         int found = 0;

@@ -17,18 +17,52 @@ public class GeneratePresetImpl implements GeneratePreset {
         return health != 0 ? health : a.getUnitType().compareTo(b.getUnitType());
     }
 
+    private int[] chooseCounts(List<Unit> types, int budget) {
+        int n = types.size();
+        int[] best = new int[n];
+        long bestAttack = -1, bestHealth = -1;
+        // Для четырёх типов есть три решения до последней покупки.
+        int choices = Math.min(3, Math.max(0, n - 1));
+        for (int mask = 0; mask < (1 << choices); mask++) {
+            int[] counts = new int[n];
+            int money = budget, slots = 3 * HEIGHT;
+            long attack = 0, health = 0;
+            for (int i = 0; i < n && slots > 0; i++) {
+                Unit type = types.get(i);
+                int count = Math.min(Math.min(slots, TYPE_LIMIT), money / type.getCost());
+                // Оставляем деньги на следующий тип, если это улучшает весь отряд.
+                if (count > 0 && i < choices && (mask & (1 << i)) != 0) count--;
+                counts[i] = count;
+                slots -= count;
+                money -= count * type.getCost();
+                attack += (long) count * type.getBaseAttack();
+                health += (long) count * type.getHealth();
+            }
+            if (attack > bestAttack || (attack == bestAttack && health > bestHealth)) {
+                bestAttack = attack;
+                bestHealth = health;
+                best = counts;
+            }
+        }
+        return best;
+    }
+
     @Override
     public Army generate(List<Unit> unitList, int maxPoints) {
-        List<Unit> result = new ArrayList<>();
-        List<Unit> types = new ArrayList<>(unitList);
+        Map<String, Unit> unique = new TreeMap<>();
+        for (Unit u : unitList) {
+            if (u.getCost() > 0) unique.merge(u.getUnitType(), u,
+                    (a, b) -> compare(a, b) <= 0 ? a : b);
+        }
+        List<Unit> types = new ArrayList<>(unique.values());
         types.sort(this::compare);
-        Set<String> used = new HashSet<>();
+        int[] counts = chooseCounts(types, Math.max(0, maxPoints));
+        List<Unit> result = new ArrayList<>();
         int points = 0;
-        for (Unit type : types) {
+        for (int k = 0; k < types.size(); k++) {
+            Unit type = types.get(k);
             int cost = type.getCost();
-            if (cost <= 0 || !used.add(type.getUnitType())) continue;
-            int count = Math.min(TYPE_LIMIT, (maxPoints - points) / cost);
-            for (int i = 1; i <= count && result.size() < 3 * HEIGHT; i++) {
+            for (int i = 1; i <= counts[k]; i++) {
                 int pos = result.size();
                 result.add(new Unit(type.getUnitType() + " " + i, type.getUnitType(),
                         type.getHealth(), type.getBaseAttack(), cost, type.getAttackType(),
